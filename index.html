@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffee Stock Inventory System</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    /* ===== ROOT VARIABLES ===== */
+    :root {
+      --red-deep:    #8B0000;
+      --red-core:    #C0392B;
+      --red-vivid:   #E74C3C;
+      --red-light:   #FADBD8;
+      --red-xlight:  #FEF5F4;
+      --gold:        #D4A843;
+      --gold-light:  #F9EFD7;
+      --cream:       #FDF6EE;
+      --white:       #FFFFFF;
+      --text-dark:   #1A0A0A;
+      --text-mid:    #4A2020;
+      --text-soft:   #8B5E5E;
+      --border:      #EDD8D4;
+      --shadow-sm:   0 2px 8px rgba(139,0,0,.08);
+      --shadow-md:   0 6px 24px rgba(139,0,0,.12);
+      --shadow-lg:   0 12px 40px rgba(139,0,0,.16);
+      --sidebar-w:   240px;
+      --topbar-h:    62px;
+      --radius:      12px;
+      --radius-lg:   18px;
+      --transition:  all .25s ease;
+    }
+    [data-theme="dark"] {
+      --cream:       #1C0D0D;
+      --white:       #2A1111;
+      --text-dark:   #F5E8E8;
+      --text-mid:    #D4A4A4;
+      --text-soft:   #A07070;
+      --border:      #3D1A1A;
+      --red-xlight:  #2A1010;
+      --gold-light:  #2A1F0A;
+      --shadow-sm:   0 2px 8px rgba(0,0,0,.3);
+      --shadow-md:   0 6px 24px rgba(0,0,0,.4);
+      --shadow-lg:   0 12px 40px rgba(0,0,0,.5);
+    }
+
+    /* ===== BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--text-dark);
+      margin: 0;
+      overflow-x: hidden;
+      transition: background .3s, color .3s;
+    }
+    h1,h2,h3,h4,h5,h6 { font-family: 'Playfair Display', serif; }
+    a { text-decoration: none; }
+
+    /* ===== SIDEBAR ===== */
+    #sidebar {
+      position: fixed; top: 0; left: 0;
+      width: var(--sidebar-w); height: 100vh;
+      background: linear-gradient(175deg, var(--red-deep) 0%, #4A0A0A 100%);
+      z-index: 1000;
+      display: flex; flex-direction: column;
+      transition: transform .3s ease;
+      overflow: hidden;
+    }
+    #sidebar::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Ccircle cx='20' cy='20' r='8'/%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+    }
+    .sidebar-brand {
+      padding: 22px 20px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .sidebar-brand .brand-icon {
+      width: 38px; height: 38px;
+      background: var(--gold);
+      border-radius: 10px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 18px; color: var(--red-deep);
+      margin-bottom: 8px;
+    }
+    .sidebar-brand h6 {
+      font-family: 'Playfair Display', serif;
+      font-size: 13px; font-weight: 700;
+      color: #fff; margin: 0; line-height: 1.3;
+    }
+    .sidebar-brand small { color: rgba(255,255,255,.5); font-size: 10px; }
+
+    .sidebar-nav { flex: 1; padding: 12px 0; overflow-y: auto; }
+    .sidebar-nav::-webkit-scrollbar { width: 3px; }
+    .sidebar-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 2px; }
+
+    .nav-item-custom {
+      padding: 0 12px; margin-bottom: 2px;
+    }
+    .nav-link-custom {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      color: rgba(255,255,255,.65);
+      font-size: 13.5px; font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      white-space: nowrap;
+      border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-link-custom i { font-size: 16px; width: 20px; flex-shrink: 0; }
+    .nav-link-custom:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .nav-link-custom.active {
+      background: linear-gradient(135deg, var(--red-vivid), var(--gold));
+      color: #fff; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(231,76,60,.4);
+    }
+
+    .sidebar-footer {
+      padding: 16px 12px;
+      border-top: 1px solid rgba(255,255,255,.1);
+    }
+    .dark-toggle {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      color: rgba(255,255,255,.65);
+      font-size: 13.5px; font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+      border: none; background: none; width: 100%;
+    }
+    .dark-toggle:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .dark-toggle i { font-size: 16px; width: 20px; }
+
+    /* ===== TOPBAR ===== */
+    #topbar {
+      position: fixed; top: 0;
+      left: var(--sidebar-w); right: 0;
+      height: var(--topbar-h);
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      z-index: 999;
+      display: flex; align-items: center;
+      padding: 0 24px;
+      gap: 16px;
+      transition: background .3s, border-color .3s;
+    }
+    .topbar-toggle {
+      border: none; background: none;
+      color: var(--text-soft); font-size: 20px;
+      cursor: pointer; padding: 4px;
+      border-radius: 8px;
+      transition: var(--transition);
+      display: none;
+    }
+    .topbar-toggle:hover { color: var(--red-core); background: var(--red-xlight); }
+    .topbar-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 15px; font-weight: 700;
+      color: var(--text-dark); flex: 1;
+    }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .topbar-btn {
+      border: none; background: none;
+      color: var(--text-soft); font-size: 18px;
+      cursor: pointer; padding: 6px 8px;
+      border-radius: 8px;
+      transition: var(--transition);
+      position: relative;
+    }
+    .topbar-btn:hover { color: var(--red-core); background: var(--red-xlight); }
+    .badge-notif {
+      position: absolute; top: 2px; right: 2px;
+      width: 8px; height: 8px;
+      background: var(--red-vivid);
+      border-radius: 50%;
+    }
+    .admin-badge {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 12px 5px 5px;
+      background: var(--red-xlight);
+      border-radius: 20px; cursor: pointer;
+    }
+    .admin-avatar {
+      width: 30px; height: 30px;
+      background: linear-gradient(135deg, var(--red-core), var(--red-deep));
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-size: 13px; font-weight: 700;
+    }
+    .admin-name { font-size: 13px; font-weight: 600; color: var(--text-dark); }
+
+    /* ===== MAIN CONTENT ===== */
+    #main-content {
+      margin-left: var(--sidebar-w);
+      margin-top: var(--topbar-h);
+      padding: 28px 28px;
+      min-height: calc(100vh - var(--topbar-h));
+      transition: margin-left .3s;
+    }
+    .page-section { display: none; animation: fadeIn .3s ease; }
+    .page-section.active { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+    /* ===== STAT CARDS ===== */
+    .stat-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      position: relative; overflow: hidden;
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute; top: -30px; right: -30px;
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      background: var(--red-xlight);
+      opacity: .6;
+    }
+    .stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+    .stat-card .stat-label { font-size: 12px; font-weight: 500; color: var(--text-soft); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 6px; }
+    .stat-card .stat-value { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 700; color: var(--text-dark); line-height: 1; }
+    .stat-card .stat-sub { font-size: 11px; color: var(--text-soft); margin-top: 4px; }
+    .stat-card .stat-icon {
+      position: absolute; right: 20px; top: 20px; z-index: 1;
+      width: 42px; height: 42px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+    .stat-icon.red { background: var(--red-light); color: var(--red-core); }
+    .stat-icon.gold { background: var(--gold-light); color: var(--gold); }
+    .stat-icon.green { background: #D5F5E3; color: #1E8449; }
+    .stat-icon.orange { background: #FDEBD0; color: #CA6F1E; }
+
+    /* ===== SECTION HEADER ===== */
+    .section-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 26px; font-weight: 700;
+      color: var(--text-dark);
+    }
+    .section-title span { color: var(--red-core); }
+
+    /* ===== TABLE CARD ===== */
+    .table-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .table-card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .table-card-title { font-size: 15px; font-weight: 600; color: var(--text-dark); }
+    .table thead th {
+      background: var(--red-xlight);
+      color: var(--text-mid);
+      font-size: 12px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .5px;
+      padding: 12px 14px;
+      border: none;
+    }
+    .table tbody td {
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--text-dark);
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .table tbody tr:last-child td { border-bottom: none; }
+    .table tbody tr:hover { background: var(--red-xlight); }
+
+    /* ===== BADGES ===== */
+    .badge-fresh { background: #D5F5E3; color: #1E8449; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-lama { background: #FDEBD0; color: #CA6F1E; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-kritis { background: var(--red-light); color: var(--red-deep); padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+
+    /* ===== BUTTONS ===== */
+    .btn-red {
+      background: linear-gradient(135deg, var(--red-core), var(--red-deep));
+      color: #fff; border: none;
+      padding: 9px 20px; border-radius: 10px;
+      font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn-red:hover { box-shadow: 0 6px 18px rgba(192,57,43,.4); transform: translateY(-1px); }
+    .btn-outline-red {
+      background: transparent;
+      color: var(--red-core);
+      border: 1.5px solid var(--red-core);
+      padding: 7px 16px; border-radius: 10px;
+      font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: var(--transition);
+    }
+    .btn-outline-red:hover { background: var(--red-xlight); }
+
+    /* ===== FORM CONTROLS ===== */
+    .form-control-custom, .form-select-custom {
+      border: 1.5px solid var(--border);
+      background: var(--white);
+      color: var(--text-dark);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      transition: var(--transition);
+      width: 100%;
+    }
+    .form-control-custom:focus, .form-select-custom:focus {
+      outline: none;
+      border-color: var(--red-core);
+      box-shadow: 0 0 0 3px rgba(192,57,43,.12);
+    }
+    label.form-label-custom {
+      font-size: 12.5px; font-weight: 600;
+      color: var(--text-mid); margin-bottom: 5px;
+      text-transform: uppercase; letter-spacing: .4px;
+    }
+
+    /* ===== FORM CARD ===== */
+    .form-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+    }
+    .form-card h5 {
+      font-size: 15px; font-weight: 600;
+      color: var(--text-dark); margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ===== STOCK INFO CARD ===== */
+    .stock-info-card {
+      background: linear-gradient(135deg, var(--red-deep), #4A0A0A);
+      border-radius: var(--radius-lg);
+      padding: 24px; color: #fff;
+      height: 100%;
+    }
+    .stock-info-card h5 { font-size: 14px; opacity: .7; margin-bottom: 16px; text-transform: uppercase; letter-spacing: .5px; }
+    .stock-info-item { margin-bottom: 12px; }
+    .stock-info-item .label { font-size: 12px; opacity: .6; margin-bottom: 2px; }
+    .stock-info-item .value { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; }
+    .stock-info-item .unit { font-size: 12px; opacity: .7; }
+
+    /* ===== CHART CARD ===== */
+    .chart-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      padding: 20px;
+    }
+    .chart-card h6 { font-size: 14px; font-weight: 600; color: var(--text-dark); margin-bottom: 16px; }
+
+    /* ===== PAGINATION ===== */
+    .pagination-custom { display: flex; gap: 6px; align-items: center; }
+    .page-btn {
+      min-width: 34px; height: 34px;
+      border-radius: 8px; border: 1.5px solid var(--border);
+      background: var(--white); color: var(--text-dark);
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: var(--transition);
+      display: flex; align-items: center; justify-content: center;
+      padding: 0 10px;
+    }
+    .page-btn:hover { border-color: var(--red-core); color: var(--red-core); }
+    .page-btn.active { background: var(--red-core); border-color: var(--red-core); color: #fff; }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ===== ABOUT ===== */
+    .about-hero {
+      background: linear-gradient(135deg, var(--red-deep) 0%, #7D0000 50%, #4A0A0A 100%);
+      border-radius: var(--radius-lg);
+      padding: 48px;
+      color: #fff;
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+    .about-hero::before {
+      content: '☕';
+      position: absolute; font-size: 200px;
+      opacity: .05; top: -30px; right: -20px;
+      pointer-events: none;
+    }
+    .about-hero h1 { font-size: 40px; margin-bottom: 10px; }
+    .about-hero p { opacity: .7; font-size: 15px; max-width: 500px; margin: 0 auto; }
+    .team-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 24px; text-align: center;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+    .team-card:hover { box-shadow: var(--shadow-md); transform: translateY(-3px); }
+    .team-avatar {
+      width: 64px; height: 64px;
+      background: linear-gradient(135deg, var(--red-core), var(--red-deep));
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; color: #fff;
+    }
+
+    /* ===== STOK MENIPIS ===== */
+    .alert-stok {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+    .alert-stok-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 600; color: var(--text-dark);
+    }
+    .alert-stok-header i { color: var(--red-vivid); }
+
+    /* ===== LAPORAN ===== */
+    .laporan-summary {
+      background: linear-gradient(135deg, var(--red-core), var(--red-deep));
+      border-radius: var(--radius-lg);
+      padding: 24px; color: #fff;
+      margin-bottom: 24px;
+    }
+
+    /* ===== PREDIKSI TABLE ===== */
+    .prediksi-highlight td:nth-child(4) { font-weight: 700; color: var(--red-core); }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 991px) {
+      #sidebar { transform: translateX(-100%); }
+      #sidebar.open { transform: translateX(0); }
+      #topbar { left: 0; }
+      #main-content { margin-left: 0; }
+      .topbar-toggle { display: flex !important; align-items: center; justify-content: center; }
+      .sidebar-overlay {
+        display: none;
+        position: fixed; inset: 0;
+        background: rgba(0,0,0,.5);
+        z-index: 999;
+      }
+      .sidebar-overlay.show { display: block; }
+    }
+
+    /* ===== MODAL ===== */
+    .modal-content {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+    .modal-header {
+      background: linear-gradient(135deg, var(--red-core), var(--red-deep));
+      color: #fff; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      padding: 16px 20px;
+    }
+    .modal-header .btn-close { filter: invert(1); }
+    .modal-title { font-family: 'Playfair Display', serif; font-size: 18px; }
+
+    /* ===== TOAST ===== */
+    #toast-container {
+      position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .toast-item {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--red-core);
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow-md);
+      min-width: 260px;
+      font-size: 13.5px;
+      animation: slideInRight .3s ease;
+    }
+    .toast-item.success { border-left-color: #1E8449; }
+    .toast-item.warning { border-left-color: var(--gold); }
+    @keyframes slideInRight { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
+
+    /* Search input */
+    .search-box {
+      position: relative;
+    }
+    .search-box i {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      color: var(--text-soft); font-size: 14px;
+    }
+    .search-box input { padding-left: 32px; }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center; padding: 48px 24px;
+      color: var(--text-soft);
+    }
+    .empty-state i { font-size: 48px; opacity: .3; margin-bottom: 12px; }
+    .empty-state p { font-size: 14px; }
+
+    .divider-text {
+      text-align: center; position: relative;
+      color: var(--text-soft); font-size: 12px; margin: 16px 0;
+    }
+    .divider-text::before, .divider-text::after {
+      content: ''; position: absolute;
+      top: 50%; width: 42%; height: 1px;
+      background: var(--border);
+    }
+    .divider-text::before { left: 0; }
+    .divider-text::after { right: 0; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar Overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">☕</div>
+    <h6>Coffee Stock<br>Inventory System</h6>
+    <small>v1.0 — 2024</small>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-item-custom">
+      <button class="nav-link-custom active" data-page="dashboard">
+        <i class="bi bi-grid-1x2"></i> Dashboard
+      </button>
+    </div>
+    <div class="nav-item-custom">
+      <button class="nav-link-custom" data-page="data-bahan">
+        <i class="bi bi-box-seam"></i> Data Bahan
+      </button>
+    </div>
+    <div class="nav-item-custom">
+      <button class="nav-link-custom" data-page="pemakaian-bahan">
+        <i class="bi bi-clipboard-check"></i> Pemakaian Bahan
+      </button>
+    </div>
+    <div class="nav-item-custom">
+      <button class="nav-link-custom" data-page="riwayat-pemakaian">
+        <i class="bi bi-clock-history"></i> Riwayat Pemakaian
+      </button>
+    </div>
+    <div class="nav-item-custom">
+      <button class="nav-link-custom" data-page="laporan">
+        <i class="bi bi-file-earmark-bar-graph"></i> Laporan
+      </button>
+    </div>
+    <div class="nav-item-custom">
+      <button class="nav-link-custom" data-page="prediksi">
+        <i class="bi bi-graph-up-arrow"></i> Prediksi Pemakaian
+      </button>
+    </div>
+    <div class="nav-item-custom">
+      <button class="nav-link-custom" data-page="about">
+        <i class="bi bi-info-circle"></i> About
+      </button>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="dark-toggle" id="darkToggle">
+      <i class="bi bi-moon-stars-fill" id="darkIcon"></i>
+      <span id="darkLabel">Dark Mode</span>
+    </button>
+  </div>
+</aside>
+
+<!-- TOPBAR -->
+<header id="topbar">
+  <button class="topbar-toggle" id="sidebarToggle">
+    <i class="bi bi-list"></i>
+  </button>
+  <div class="topbar-title">Coffee Stock Inventory System</div>
+  <div class="topbar-actions">
+    <button class="topbar-btn" title="Notifikasi" id="notifBtn">
+      <i class="bi bi-bell"></i>
+      <span class="badge-notif"></span>
+    </button>
+    <div class="admin-badge">
+      <div class="admin-avatar">A</div>
+      <span class="admin-name">Admin</span>
+      <i class="bi bi-chevron-down" style="font-size:10px; color:var(--text-soft);"></i>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<main id="main-content">
+
+  <!-- ============================= -->
+  <!-- PAGE 1: DASHBOARD             -->
+  <!-- ============================= -->
+  <section class="page-section active" id="page-dashboard">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Dashboard <span>Overview</span></div>
+        <div style="font-size:13px; color:var(--text-soft); margin-top:2px;">Ringkasan stok bahan baku kopi</div>
+      </div>
+      <div style="font-size:13px; color:var(--text-soft);" id="currentDate"></div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="row g-3 mb-4" id="dashStats">
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Total Bahan</div>
+          <div class="stat-value" id="statTotalBahan">0</div>
+          <div class="stat-sub">jenis bahan</div>
+          <div class="stat-icon red"><i class="bi bi-box-seam"></i></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Total Stok</div>
+          <div class="stat-value" id="statTotalStok">0</div>
+          <div class="stat-sub">kg / liter / pcs</div>
+          <div class="stat-icon gold"><i class="bi bi-layers"></i></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Bahan Fresh</div>
+          <div class="stat-value" id="statFresh">0</div>
+          <div class="stat-sub">kondisi baik</div>
+          <div class="stat-icon green"><i class="bi bi-check-circle"></i></div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Bahan Lama</div>
+          <div class="stat-value" id="statLama">0</div>
+          <div class="stat-sub">perlu perhatian</div>
+          <div class="stat-icon orange"><i class="bi bi-exclamation-circle"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <!-- Stok Menipis -->
+      <div class="col-lg-5">
+        <div class="alert-stok">
+          <div class="alert-stok-header">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            Stok Menipis / Kritis
+          </div>
+          <div class="table-responsive">
+            <table class="table mb-0" id="tableStokMenipis">
+              <thead>
+                <tr>
+                  <th>Nama Bahan</th>
+                  <th>Stok</th>
+                  <th>Satuan</th>
+                  <th>Kondisi</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="p-3 pt-0">
+            <button class="btn-outline-red w-100" onclick="navigateTo('data-bahan')">
+              Lihat Semua <i class="bi bi-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chart -->
+      <div class="col-lg-7">
+        <div class="chart-card">
+          <h6><i class="bi bi-bar-chart me-2" style="color:var(--red-core);"></i>Grafik Pemakaian Bulanan</h6>
+          <canvas id="chartPemakaian" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="col-12">
+        <div class="table-card">
+          <div class="table-card-header">
+            <span class="table-card-title"><i class="bi bi-clock-history me-2" style="color:var(--red-core);"></i>Aktivitas Terbaru</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table mb-0" id="tableRecentActivity">
+              <thead>
+                <tr>
+                  <th>Tanggal</th><th>Bahan</th><th>Jumlah</th><th>Satuan</th><th>Keterangan</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= -->
+  <!-- PAGE 2: DATA BAHAN            -->
+  <!-- ============================= -->
+  <section class="page-section" id="page-data-bahan">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Data <span>Bahan</span></div>
+        <div style="font-size:13px; color:var(--text-soft);">Kelola semua bahan baku kopi</div>
+      </div>
+      <button class="btn-red" onclick="$('#modalTambahBahan').modal('show')">
+        <i class="bi bi-plus-lg"></i> Tambah Bahan
+      </button>
+    </div>
+
+    <!-- Filter -->
+    <div class="form-card mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" class="form-control-custom" id="searchBahan" placeholder="Cari nama bahan...">
+          </div>
+        </div>
+        <div class="col-md-3">
+          <select class="form-select-custom" id="filterKategori">
+            <option value="">Semua Kategori</option>
+            <option>Biji Kopi</option>
+            <option>Susu</option>
+            <option>Gula</option>
+            <option>Sirup</option>
+            <option>Bubuk</option>
+            <option>Lainnya</option>
+          </select>
+        </div>
+        <div class="col-md-3">
+          <select class="form-select-custom" id="filterKondisi">
+            <option value="">Semua Kondisi</option>
+            <option>Fresh</option>
+            <option>Lama</option>
+            <option>Kritis</option>
+          </select>
+        </div>
+        <div class="col-md-1">
+          <button class="btn-outline-red w-100" id="resetFilter">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama Bahan</th>
+              <th>Kategori</th>
+              <th>Stok</th>
+              <th>Satuan</th>
+              <th>Kondisi</th>
+              <th>Tgl Masuk</th>
+              <th>Expired</th>
+              <th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableBahanBody"></tbody>
+        </table>
+      </div>
+      <div class="p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span style="font-size:13px; color:var(--text-soft);" id="infoBahanCount">Menampilkan 0 data</span>
+        <div class="pagination-custom" id="paginasiBahan"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= -->
+  <!-- PAGE 3: PEMAKAIAN BAHAN       -->
+  <!-- ============================= -->
+  <section class="page-section" id="page-pemakaian-bahan">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Pemakaian <span>Bahan</span></div>
+        <div style="font-size:13px; color:var(--text-soft);">Catat penggunaan bahan baku</div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="form-card">
+          <h5><i class="bi bi-clipboard-plus me-2" style="color:var(--red-core);"></i>Form Pemakaian</h5>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label-custom">Nama Bahan</label>
+              <select class="form-select-custom" id="pemakaianBahan">
+                <option value="">-- Pilih Bahan --</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label-custom">Satuan</label>
+              <select class="form-select-custom" id="pemakaianSatuan">
+                <option value="">-- Pilih Satuan --</option>
+                <option>Kg</option>
+                <option>Liter</option>
+                <option>Gram</option>
+                <option>ml</option>
+                <option>Pcs</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label-custom">Jumlah Pemakaian</label>
+              <input type="number" class="form-control-custom" id="pemakaianJumlah" placeholder="Masukkan jumlah" min="0" step="0.1">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label-custom">Tanggal Keluar</label>
+              <input type="date" class="form-control-custom" id="pemakaianTanggal">
+            </div>
+            <div class="col-12">
+              <label class="form-label-custom">Keterangan (opsional)</label>
+              <textarea class="form-control-custom" id="pemakaianKeterangan" rows="2" placeholder="Misal: Untuk produksi latte pagi..."></textarea>
+            </div>
+            <div class="col-12">
+              <button class="btn-red w-100" id="btnSimpanPemakaian">
+                <i class="bi bi-check-lg"></i> Simpan Pemakaian
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="stock-info-card" id="stockInfoPanel">
+          <h5>Stok Saat Ini</h5>
+          <div id="stockInfoContent">
+            <div style="opacity:.5; font-size:13px;">Pilih bahan untuk melihat info stok</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= -->
+  <!-- PAGE 4: RIWAYAT PEMAKAIAN     -->
+  <!-- ============================= -->
+  <section class="page-section" id="page-riwayat-pemakaian">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Riwayat <span>Pemakaian</span></div>
+        <div style="font-size:13px; color:var(--text-soft);">Histori penggunaan bahan baku</div>
+      </div>
+    </div>
+
+    <div class="form-card mb-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" class="form-control-custom" id="searchRiwayat" placeholder="Cari nama bahan...">
+          </div>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label-custom">Dari Tanggal</label>
+          <input type="date" class="form-control-custom" id="riwayatDari">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label-custom">Sampai Tanggal</label>
+          <input type="date" class="form-control-custom" id="riwayatSampai">
+        </div>
+        <div class="col-md-2">
+          <button class="btn-outline-red w-100" id="resetRiwayat">Reset</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead>
+            <tr>
+              <th>No</th><th>Tanggal</th><th>Nama Bahan</th><th>Jumlah</th><th>Satuan</th><th>Keterangan</th><th>Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tableRiwayatBody"></tbody>
+        </table>
+      </div>
+      <div class="p-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <span style="font-size:13px; color:var(--text-soft);" id="infoRiwayatCount"></span>
+        <div class="pagination-custom" id="paginasiRiwayat"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= -->
+  <!-- PAGE 5: LAPORAN               -->
+  <!-- ============================= -->
+  <section class="page-section" id="page-laporan">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Laporan <span>Stok</span></div>
+        <div style="font-size:13px; color:var(--text-soft);">Laporan & analisis inventaris</div>
+      </div>
+      <button class="btn-red" onclick="printLaporan()">
+        <i class="bi bi-printer"></i> Cetak Laporan
+      </button>
+    </div>
+
+    <!-- Period filter -->
+    <div class="form-card mb-4">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label-custom">Periode</label>
+          <select class="form-select-custom" id="laporanPeriode">
+            <option value="bulan">Bulan Ini</option>
+            <option value="minggu">Minggu Ini</option>
+            <option value="semua">Semua Data</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button class="btn-red" id="btnGenerateLaporan">Generate</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="row g-3 mb-4" id="laporanSummary">
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Total Pemakaian</div>
+          <div class="stat-value" id="lapTotalPemakaian">0</div>
+          <div class="stat-sub">transaksi</div>
+          <div class="stat-icon red"><i class="bi bi-receipt"></i></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Bahan Terbanyak Dipakai</div>
+          <div class="stat-value" style="font-size:20px;" id="lapTopBahan">-</div>
+          <div class="stat-sub">bahan teratas</div>
+          <div class="stat-icon gold"><i class="bi bi-trophy"></i></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Stok Kritis</div>
+          <div class="stat-value" id="lapStokKritis">0</div>
+          <div class="stat-sub">bahan perlu restock</div>
+          <div class="stat-icon orange"><i class="bi bi-exclamation-triangle"></i></div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-label">Total Bahan Aktif</div>
+          <div class="stat-value" id="lapTotalBahan">0</div>
+          <div class="stat-sub">jenis bahan</div>
+          <div class="stat-icon green"><i class="bi bi-boxes"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-7">
+        <div class="chart-card">
+          <h6><i class="bi bi-pie-chart me-2" style="color:var(--red-core);"></i>Pemakaian per Bahan</h6>
+          <canvas id="chartLaporanBar" height="200"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="chart-card">
+          <h6><i class="bi bi-pie-chart-fill me-2" style="color:var(--red-core);"></i>Distribusi Stok</h6>
+          <canvas id="chartLaporanPie" height="200"></canvas>
+        </div>
+      </div>
+      <div class="col-12">
+        <div class="table-card">
+          <div class="table-card-header">
+            <span class="table-card-title">Detail Stok Semua Bahan</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table mb-0">
+              <thead>
+                <tr><th>No</th><th>Nama Bahan</th><th>Kategori</th><th>Stok Saat Ini</th><th>Satuan</th><th>Kondisi</th><th>Status</th></tr>
+              </thead>
+              <tbody id="tableLaporanBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= -->
+  <!-- PAGE 6: PREDIKSI PEMAKAIAN    -->
+  <!-- ============================= -->
+  <section class="page-section" id="page-prediksi">
+    <div class="section-header">
+      <div>
+        <div class="section-title">Prediksi <span>Pemakaian</span></div>
+        <div style="font-size:13px; color:var(--text-soft);">Estimasi kebutuhan bulan depan</div>
+      </div>
+    </div>
+
+    <div class="form-card mb-4">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label-custom">Pilih Bahan</label>
+          <select class="form-select-custom" id="prediksiFilterBahan">
+            <option value="">Semua Bahan</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label-custom">Prediksi Untuk</label>
+          <select class="form-select-custom" id="prediksiPeriode">
+            <option value="1">Bulan Depan</option>
+            <option value="3">3 Bulan ke Depan</option>
+            <option value="6">6 Bulan ke Depan</option>
+          </select>
+        </div>
+        <div class="col-md-2">
+          <button class="btn-red" id="btnPrediksi">Hitung Prediksi</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-lg-8">
+        <div class="table-card">
+          <div class="table-card-header">
+            <span class="table-card-title">Hasil Prediksi Kebutuhan</span>
+            <span style="font-size:12px; color:var(--text-soft);">Berdasarkan rata-rata pemakaian 3 bulan terakhir</span>
+          </div>
+          <div class="table-responsive">
+            <table class="table mb-0 prediksi-highlight">
+              <thead>
+                <tr><th>No</th><th>Nama Bahan</th><th>Rata-rata Pemakaian</th><th>Prediksi Kebutuhan</th><th>Satuan</th><th>Stok Saat Ini</th><th>Rekomendasi</th></tr>
+              </thead>
+              <tbody id="tablePrediksiBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="chart-card">
+          <h6><i class="bi bi-graph-up me-2" style="color:var(--red-core);"></i>Trend Prediksi</h6>
+          <canvas id="chartPrediksi" height="260"></canvas>
+        </div>
+        <div class="form-card mt-3" style="background: var(--red-xlight);">
+          <div style="font-size:13px; color:var(--text-mid);">
+            <i class="bi bi-info-circle-fill me-2" style="color:var(--red-core);"></i>
+            <strong>Cara Kerja Prediksi</strong>
+            <p style="font-size:12px; margin-top:8px; color:var(--text-soft);">
+              Prediksi dihitung berdasarkan <b>rata-rata pemakaian 3 bulan terakhir</b>. Semakin banyak data riwayat, semakin akurat prediksinya.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= -->
+  <!-- PAGE 7: ABOUT                 -->
+  <!-- ============================= -->
+  <section class="page-section" id="page-about">
+    <div class="about-hero mb-4">
+      <div style="font-size:48px; margin-bottom:12px;">☕</div>
+      <h1>Coffee Stock Inventory System</h1>
+      <p>Aplikasi manajemen stok bahan baku untuk bisnis kopi yang lebih terorganisir, akurat, dan efisien.</p>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="form-card text-center">
+          <div style="font-size:36px; color:var(--red-core); margin-bottom:12px;">📦</div>
+          <h5 style="font-size:16px; font-weight:700; color:var(--text-dark);">Manajemen Stok</h5>
+          <p style="font-size:13px; color:var(--text-soft);">Pantau stok bahan baku secara real-time, kelola data masuk dan keluar bahan dengan mudah.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="form-card text-center">
+          <div style="font-size:36px; color:var(--red-core); margin-bottom:12px;">📊</div>
+          <h5 style="font-size:16px; font-weight:700; color:var(--text-dark);">Laporan & Analisis</h5>
+          <p style="font-size:13px; color:var(--text-soft);">Dapatkan laporan pemakaian bahan secara periodik dan analisis tren penggunaan bahan baku.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="form-card text-center">
+          <div style="font-size:36px; color:var(--red-core); margin-bottom:12px;">🔮</div>
+          <h5 style="font-size:16px; font-weight:700; color:var(--text-dark);">Prediksi Cerdas</h5>
+          <p style="font-size:13px; color:var(--text-soft);">Sistem prediksi kebutuhan bahan berdasarkan histori pemakaian untuk perencanaan pembelian yang tepat.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6">
+        <div class="form-card">
+          <h5 style="border:none; margin-bottom:12px; padding:0;">Tentang Aplikasi</h5>
+          <p style="font-size:13.5px; color:var(--text-soft); line-height:1.8;">
+            <strong>Coffee Stock Inventory System</strong> adalah aplikasi berbasis web yang dirancang untuk membantu pemilik dan pengelola bisnis kopi dalam melakukan pencatatan dan pengelolaan stok bahan baku secara lebih mudah, akurat, dan terorganisir.
+          </p>
+          <p style="font-size:13.5px; color:var(--text-soft); line-height:1.8;">
+            Dengan fitur dashboard interaktif, manajemen data bahan, pencatatan pemakaian, riwayat transaksi, laporan komprehensif, dan prediksi kebutuhan berbasis data historis.
+          </p>
+          <div style="background:var(--red-xlight); border-radius:10px; padding:14px; margin-top:12px;">
+            <div style="font-size:12px; color:var(--text-mid); font-weight:600; margin-bottom:6px;">TEKNOLOGI</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <span style="background:var(--white); border:1px solid var(--border); padding:3px 10px; border-radius:20px; font-size:12px;">Bootstrap 5</span>
+              <span style="background:var(--white); border:1px solid var(--border); padding:3px 10px; border-radius:20px; font-size:12px;">jQuery 3</span>
+              <span style="background:var(--white); border:1px solid var(--border); padding:3px 10px; border-radius:20px; font-size:12px;">Chart.js</span>
+              <span style="background:var(--white); border:1px solid var(--border); padding:3px 10px; border-radius:20px; font-size:12px;">JavaScript ES6</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="form-card">
+          <h5 style="border:none; margin-bottom:16px; padding:0;">Tim Pengembang</h5>
+          <div class="row g-3">
+            <div class="col-6">
+              <div class="team-card">
+                <div class="team-avatar">👨‍💻</div>
+                <div style="font-size:14px; font-weight:700; color:var(--text-dark);">Mahasiswa DPW</div>
+                <div style="font-size:12px; color:var(--text-soft);">Developer</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="team-card">
+                <div class="team-avatar">☕</div>
+                <div style="font-size:14px; font-weight:700; color:var(--text-dark);">Coffee Business</div>
+                <div style="font-size:12px; color:var(--text-soft);">Client & Tester</div>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:center; margin-top:16px; padding-top:16px; border-top:1px solid var(--border); font-size:12px; color:var(--text-soft);">
+            © 2024 Coffee Stock Inventory System — Dibuat dengan ❤️ untuk bisnis kopi Indonesia
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ===== MODAL TAMBAH BAHAN ===== -->
+<div class="modal fade" id="modalTambahBahan" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modalBahanTitle">Tambah Bahan Baru</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <input type="hidden" id="editBahanId">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label-custom">Nama Bahan *</label>
+            <input type="text" class="form-control-custom" id="inputNamaBahan" placeholder="Misal: Biji Kopi Arabika">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-custom">Kategori *</label>
+            <select class="form-select-custom" id="inputKategori">
+              <option value="">Pilih Kategori</option>
+              <option>Biji Kopi</option>
+              <option>Susu</option>
+              <option>Gula</option>
+              <option>Sirup</option>
+              <option>Bubuk</option>
+              <option>Lainnya</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label-custom">Stok Awal *</label>
+            <input type="number" class="form-control-custom" id="inputStok" placeholder="0" min="0" step="0.1">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label-custom">Satuan *</label>
+            <select class="form-select-custom" id="inputSatuan">
+              <option value="">Pilih Satuan</option>
+              <option>Kg</option>
+              <option>Liter</option>
+              <option>Gram</option>
+              <option>ml</option>
+              <option>Pcs</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label-custom">Kondisi</label>
+            <select class="form-select-custom" id="inputKondisi">
+              <option value="Fresh">Fresh</option>
+              <option value="Lama">Lama</option>
+              <option value="Kritis">Kritis</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-custom">Tanggal Masuk</label>
+            <input type="date" class="form-control-custom" id="inputTglMasuk">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label-custom">Tanggal Expired</label>
+            <input type="date" class="form-control-custom" id="inputTglExpired">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-4">
+        <button type="button" class="btn-outline-red" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn-red" id="btnSimpanBahan">
+          <i class="bi bi-check-lg"></i> Simpan
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL HAPUS ===== -->
+<div class="modal fade" id="modalHapus" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Konfirmasi Hapus</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:14px;">Yakin ingin menghapus data ini?</p>
+        <input type="hidden" id="hapusId">
+        <input type="hidden" id="hapusType">
+      </div>
+      <div class="modal-footer border-0">
+        <button type="button" class="btn-outline-red" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn-red" id="btnKonfirmasiHapus">Hapus</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast-container"></div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+<script>
+/* =====================================================
+   COFFEE STOCK INVENTORY — MAIN JAVASCRIPT
+   ===================================================== */
+
+// ===== DATA STORE =====
+let dataBahan = [
+  { id:1, nama:'Biji Kopi Arabika', kategori:'Biji Kopi', stok:15, satuan:'Kg', kondisi:'Fresh', tglMasuk:'2024-05-01', tglExpired:'2024-11-01' },
+  { id:2, nama:'Susu UHT', kategori:'Susu', stok:2, satuan:'Liter', kondisi:'Lama', tglMasuk:'2024-05-03', tglExpired:'2024-08-03' },
+  { id:3, nama:'Gula Aren', kategori:'Gula', stok:1, satuan:'Kg', kondisi:'Lama', tglMasuk:'2024-04-10', tglExpired:'2025-04-10' },
+  { id:4, nama:'Syrup Vanilla', kategori:'Sirup', stok:0, satuan:'Liter', kondisi:'Kritis', tglMasuk:'2024-05-15', tglExpired:'2024-09-15' },
+  { id:5, nama:'Biji Kopi Robusta', kategori:'Biji Kopi', stok:8, satuan:'Kg', kondisi:'Fresh', tglMasuk:'2024-05-10', tglExpired:'2024-11-10' },
+  { id:6, nama:'Oat Milk', kategori:'Susu', stok:5, satuan:'Liter', kondisi:'Fresh', tglMasuk:'2024-05-12', tglExpired:'2024-07-12' },
+  { id:7, nama:'Gula Pasir', kategori:'Gula', stok:10, satuan:'Kg', kondisi:'Fresh', tglMasuk:'2024-04-20', tglExpired:'2025-04-20' },
+  { id:8, nama:'Syrup Hazelnut', kategori:'Sirup', stok:3, satuan:'Liter', kondisi:'Fresh', tglMasuk:'2024-05-08', tglExpired:'2024-09-08' },
+  { id:9, nama:'Bubuk Coklat', kategori:'Bubuk', stok:2, satuan:'Kg', kondisi:'Lama', tglMasuk:'2024-03-15', tglExpired:'2024-09-15' },
+  { id:10, nama:'Krim Kocok', kategori:'Lainnya', stok:4, satuan:'Liter', kondisi:'Fresh', tglMasuk:'2024-05-14', tglExpired:'2024-06-14' },
+];
+
+let dataRiwayat = [
+  { id:1, tanggal:'2024-05-20', bahan:'Susu UHT', jumlah:2, satuan:'Liter', keterangan:'Untuk produksi latte' },
+  { id:2, tanggal:'2024-05-20', bahan:'Biji Kopi Arabika', jumlah:1, satuan:'Kg', keterangan:'Untuk espresso' },
+  { id:3, tanggal:'2024-05-19', bahan:'Gula Aren', jumlah:0.5, satuan:'Kg', keterangan:'Untuk minuman' },
+  { id:4, tanggal:'2024-05-18', bahan:'Syrup Vanilla', jumlah:0.3, satuan:'Liter', keterangan:'Untuk minuman' },
+  { id:5, tanggal:'2024-05-17', bahan:'Biji Kopi Robusta', jumlah:2, satuan:'Kg', keterangan:'Untuk cold brew' },
+  { id:6, tanggal:'2024-05-16', bahan:'Oat Milk', jumlah:1.5, satuan:'Liter', keterangan:'Untuk oat latte' },
+  { id:7, tanggal:'2024-05-15', bahan:'Gula Pasir', jumlah:1, satuan:'Kg', keterangan:'Untuk simple syrup' },
+  { id:8, tanggal:'2024-05-14', bahan:'Bubuk Coklat', jumlah:0.3, satuan:'Kg', keterangan:'Untuk mochaccino' },
+  { id:9, tanggal:'2024-05-13', bahan:'Syrup Hazelnut', jumlah:0.5, satuan:'Liter', keterangan:'Untuk hazelnut latte' },
+  { id:10, tanggal:'2024-05-12', bahan:'Biji Kopi Arabika', jumlah:1.5, satuan:'Kg', keterangan:'Untuk pour over' },
+  { id:11, tanggal:'2024-05-11', bahan:'Susu UHT', jumlah:3, satuan:'Liter', keterangan:'Untuk cappuccino' },
+  { id:12, tanggal:'2024-05-10', bahan:'Krim Kocok', jumlah:0.5, satuan:'Liter', keterangan:'Untuk topping' },
+];
+
+let nextBahanId = 11;
+let nextRiwayatId = 13;
+let chartPemakaian, chartLaporanBar, chartLaporanPie, chartPrediksi;
+
+// ===== PAGINATION STATE =====
+const pagState = { bahan: 1, riwayat: 1, perPage: 8 };
+
+// ===== UTILITY =====
+function showToast(msg, type='info') {
+  const id = 'toast_' + Date.now();
+  const icon = type==='success' ? '✅' : type==='warning' ? '⚠️' : type==='error' ? '❌' : 'ℹ️';
+  const el = $(`<div class="toast-item ${type}" id="${id}">${icon} ${msg}</div>`);
+  $('#toast-container').append(el);
+  setTimeout(() => el.fadeOut(400, function(){ $(this).remove(); }), 3000);
+}
+
+function getBadgeKondisi(kondisi) {
+  if (kondisi === 'Fresh') return '<span class="badge-fresh">Fresh</span>';
+  if (kondisi === 'Lama') return '<span class="badge-lama">Lama</span>';
+  return '<span class="badge-kritis">Kritis</span>';
+}
+
+function formatDate(d) {
+  if (!d) return '-';
+  const parts = d.split('-');
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+// ===== NAVIGATE =====
+function navigateTo(page) {
+  $('.nav-link-custom').removeClass('active');
+  $(`.nav-link-custom[data-page="${page}"]`).addClass('active');
+  $('.page-section').removeClass('active');
+  $(`#page-${page}`).addClass('active');
+  // Run page-specific init
+  if (page === 'dashboard') initDashboard();
+  if (page === 'data-bahan') renderTableBahan();
+  if (page === 'pemakaian-bahan') initPemakaian();
+  if (page === 'riwayat-pemakaian') renderTableRiwayat();
+  if (page === 'laporan') initLaporan();
+  if (page === 'prediksi') initPrediksi();
+  // Close mobile sidebar
+  $('#sidebar').removeClass('open');
+  $('#sidebarOverlay').removeClass('show');
+}
+
+// ===== DASHBOARD =====
+function initDashboard() {
+  // Date
+  const now = new Date();
+  $('#currentDate').text(now.toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' }));
+  // Stats
+  const fresh = dataBahan.filter(b => b.kondisi === 'Fresh').length;
+  const lama = dataBahan.filter(b => b.kondisi !== 'Fresh').length;
+  const totalStok = dataBahan.reduce((s,b) => s + b.stok, 0);
+  $('#statTotalBahan').text(dataBahan.length);
+  $('#statTotalStok').text(totalStok.toFixed(1));
+  $('#statFresh').text(fresh);
+  $('#statLama').text(lama);
+
+  // Stok menipis
+  const menipis = dataBahan.filter(b => b.stok <= 3).sort((a,b) => a.stok - b.stok);
+  const tbody = $('#tableStokMenipis tbody');
+  tbody.empty();
+  if (menipis.length === 0) {
+    tbody.append('<tr><td colspan="4" class="text-center" style="color:var(--text-soft); font-size:13px; padding:20px;">Semua stok aman</td></tr>');
+  } else {
+    menipis.slice(0,5).forEach(b => {
+      tbody.append(`<tr>
+        <td>${b.nama}</td>
+        <td><strong>${b.stok}</strong></td>
+        <td>${b.satuan}</td>
+        <td>${getBadgeKondisi(b.kondisi)}</td>
+      </tr>`);
+    });
+  }
+
+  // Recent activity
+  const tbody2 = $('#tableRecentActivity tbody');
+  tbody2.empty();
+  dataRiwayat.slice(0,5).forEach(r => {
+    tbody2.append(`<tr>
+      <td>${formatDate(r.tanggal)}</td>
+      <td>${r.bahan}</td>
+      <td>${r.jumlah}</td>
+      <td>${r.satuan}</td>
+      <td style="color:var(--text-soft);">${r.keterangan}</td>
+    </tr>`);
+  });
+
+  // Chart Pemakaian Bulanan
+  const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+  const now2 = new Date();
+  const labels = [];
+  for (let i=5; i>=0; i--) {
+    const d = new Date(now2.getFullYear(), now2.getMonth()-i, 1);
+    labels.push(months[d.getMonth()]);
+  }
+  const vals = [12, 19, 15, 22, 18, dataRiwayat.length];
+
+  if (chartPemakaian) chartPemakaian.destroy();
+  const ctx = document.getElementById('chartPemakaian').getContext('2d');
+  chartPemakaian = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Transaksi Pemakaian',
+        data: vals,
+        backgroundColor: 'rgba(192,57,43,.75)',
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' }, ticks: { font: { size: 11 } } },
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+}
+
+// ===== DATA BAHAN =====
+function renderTableBahan(page) {
+  if (page) pagState.bahan = page;
+  const search = $('#searchBahan').val().toLowerCase();
+  const kat = $('#filterKategori').val();
+  const kon = $('#filterKondisi').val();
+
+  let filtered = dataBahan.filter(b => {
+    return (!search || b.nama.toLowerCase().includes(search))
+        && (!kat || b.kategori === kat)
+        && (!kon || b.kondisi === kon);
+  });
+
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / pagState.perPage));
+  if (pagState.bahan > pages) pagState.bahan = pages;
+  const start = (pagState.bahan - 1) * pagState.perPage;
+  const slice = filtered.slice(start, start + pagState.perPage);
+
+  const tbody = $('#tableBahanBody');
+  tbody.empty();
+  if (slice.length === 0) {
+    tbody.append('<tr><td colspan="9"><div class="empty-state"><i class="bi bi-inbox"></i><p>Tidak ada data bahan</p></div></td></tr>');
+  } else {
+    slice.forEach((b, i) => {
+      tbody.append(`<tr>
+        <td>${start + i + 1}</td>
+        <td><strong>${b.nama}</strong></td>
+        <td><span style="font-size:12px; background:var(--red-xlight); color:var(--red-core); padding:2px 8px; border-radius:20px;">${b.kategori}</span></td>
+        <td><strong>${b.stok}</strong></td>
+        <td>${b.satuan}</td>
+        <td>${getBadgeKondisi(b.kondisi)}</td>
+        <td>${formatDate(b.tglMasuk)}</td>
+        <td>${formatDate(b.tglExpired)}</td>
+        <td>
+          <button class="btn-outline-red" style="padding:4px 10px; font-size:12px;" onclick="editBahan(${b.id})"><i class="bi bi-pencil"></i></button>
+          <button class="btn-red" style="padding:4px 10px; font-size:12px; margin-left:4px;" onclick="hapusItem(${b.id},'bahan')"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`);
+    });
+  }
+
+  $('#infoBahanCount').text(`Menampilkan ${start+1}–${Math.min(start+pagState.perPage, total)} dari ${total} data`);
+  renderPagination('#paginasiBahan', pagState.bahan, pages, (p) => renderTableBahan(p));
+}
+
+function editBahan(id) {
+  const b = dataBahan.find(x => x.id === id);
+  if (!b) return;
+  $('#editBahanId').val(id);
+  $('#modalBahanTitle').text('Edit Bahan');
+  $('#inputNamaBahan').val(b.nama);
+  $('#inputKategori').val(b.kategori);
+  $('#inputStok').val(b.stok);
+  $('#inputSatuan').val(b.satuan);
+  $('#inputKondisi').val(b.kondisi);
+  $('#inputTglMasuk').val(b.tglMasuk);
+  $('#inputTglExpired').val(b.tglExpired);
+  $('#modalTambahBahan').modal('show');
+}
+
+$('#btnSimpanBahan').on('click', function() {
+  const nama = $('#inputNamaBahan').val().trim();
+  const kat = $('#inputKategori').val();
+  const stok = parseFloat($('#inputStok').val());
+  const satuan = $('#inputSatuan').val();
+  if (!nama || !kat || isNaN(stok) || !satuan) {
+    showToast('Lengkapi semua field yang wajib!', 'error'); return;
+  }
+  const id = $('#editBahanId').val();
+  const obj = {
+    id: id ? parseInt(id) : nextBahanId++,
+    nama, kategori: kat, stok, satuan,
+    kondisi: $('#inputKondisi').val(),
+    tglMasuk: $('#inputTglMasuk').val() || todayStr(),
+    tglExpired: $('#inputTglExpired').val() || '',
+  };
+  if (id) {
+    const idx = dataBahan.findIndex(b => b.id === parseInt(id));
+    dataBahan[idx] = obj;
+    showToast('Data bahan berhasil diperbarui!', 'success');
+  } else {
+    dataBahan.push(obj);
+    showToast('Bahan baru berhasil ditambahkan!', 'success');
+  }
+  $('#modalTambahBahan').modal('hide');
+  renderTableBahan();
+});
+
+$('#modalTambahBahan').on('hidden.bs.modal', function() {
+  $('#editBahanId').val('');
+  $('#modalBahanTitle').text('Tambah Bahan Baru');
+  $('#inputNamaBahan,#inputStok,#inputTglMasuk,#inputTglExpired').val('');
+  $('#inputKategori,#inputSatuan').val('');
+  $('#inputKondisi').val('Fresh');
+});
+
+// ===== HAPUS =====
+function hapusItem(id, type) {
+  $('#hapusId').val(id);
+  $('#hapusType').val(type);
+  $('#modalHapus').modal('show');
+}
+
+$('#btnKonfirmasiHapus').on('click', function() {
+  const id = parseInt($('#hapusId').val());
+  const type = $('#hapusType').val();
+  if (type === 'bahan') {
+    dataBahan = dataBahan.filter(b => b.id !== id);
+    renderTableBahan();
+  } else {
+    dataRiwayat = dataRiwayat.filter(r => r.id !== id);
+    renderTableRiwayat();
+  }
+  $('#modalHapus').modal('hide');
+  showToast('Data berhasil dihapus!', 'warning');
+});
+
+// ===== PEMAKAIAN BAHAN =====
+function initPemakaian() {
+  $('#pemakaianTanggal').val(todayStr());
+  const sel = $('#pemakaianBahan');
+  sel.empty().append('<option value="">-- Pilih Bahan --</option>');
+  dataBahan.forEach(b => sel.append(`<option value="${b.id}">${b.nama}</option>`));
+}
+
+$('#pemakaianBahan').on('change', function() {
+  const id = parseInt($(this).val());
+  const b = dataBahan.find(x => x.id === id);
+  if (!b) {
+    $('#stockInfoContent').html('<div style="opacity:.5; font-size:13px;">Pilih bahan untuk melihat info stok</div>');
+    $('#pemakaianSatuan').val('');
+    return;
+  }
+  $('#pemakaianSatuan').val(b.satuan);
+  $('#stockInfoContent').html(`
+    <div class="stock-info-item">
+      <div class="label">Nama Bahan</div>
+      <div class="value" style="font-size:18px;">${b.nama}</div>
+    </div>
+    <div class="stock-info-item">
+      <div class="label">Stok Tersedia</div>
+      <div class="value">${b.stok} <span class="unit">${b.satuan}</span></div>
+    </div>
+    <div class="stock-info-item">
+      <div class="label">Kondisi</div>
+      <div style="font-size:14px;">${getBadgeKondisi(b.kondisi)}</div>
+    </div>
+    <div class="stock-info-item">
+      <div class="label">Kategori</div>
+      <div style="font-size:15px; opacity:.8;">${b.kategori}</div>
+    </div>
+    <div class="stock-info-item">
+      <div class="label">Expired</div>
+      <div style="font-size:14px; opacity:.7;">${formatDate(b.tglExpired)}</div>
+    </div>
+  `);
+});
+
+$('#btnSimpanPemakaian').on('click', function() {
+  const bahanId = parseInt($('#pemakaianBahan').val());
+  const jumlah = parseFloat($('#pemakaianJumlah').val());
+  const satuan = $('#pemakaianSatuan').val();
+  const tanggal = $('#pemakaianTanggal').val();
+  if (!bahanId || isNaN(jumlah) || jumlah <= 0 || !satuan || !tanggal) {
+    showToast('Lengkapi semua data pemakaian!', 'error'); return;
+  }
+  const b = dataBahan.find(x => x.id === bahanId);
+  if (jumlah > b.stok) {
+    showToast(`Stok tidak cukup! Stok tersedia: ${b.stok} ${b.satuan}`, 'error'); return;
+  }
+  b.stok = parseFloat((b.stok - jumlah).toFixed(2));
+  if (b.stok === 0) b.kondisi = 'Kritis';
+  else if (b.stok <= 2) b.kondisi = 'Lama';
+
+  dataRiwayat.unshift({
+    id: nextRiwayatId++,
+    tanggal,
+    bahan: b.nama,
+    jumlah,
+    satuan,
+    keterangan: $('#pemakaianKeterangan').val() || '-'
+  });
+
+  showToast(`Pemakaian ${b.nama} berhasil dicatat!`, 'success');
+  $('#pemakaianJumlah').val('');
+  $('#pemakaianKeterangan').val('');
+  $('#pemakaianBahan').val('').trigger('change');
+});
+
+// ===== RIWAYAT PEMAKAIAN =====
+function renderTableRiwayat(page) {
+  if (page) pagState.riwayat = page;
+  const search = $('#searchRiwayat').val().toLowerCase();
+  const dari = $('#riwayatDari').val();
+  const sampai = $('#riwayatSampai').val();
+
+  let filtered = dataRiwayat.filter(r => {
+    const matchSearch = !search || r.bahan.toLowerCase().includes(search);
+    const matchDari = !dari || r.tanggal >= dari;
+    const matchSampai = !sampai || r.tanggal <= sampai;
+    return matchSearch && matchDari && matchSampai;
+  });
+
+  const total = filtered.length;
+  const pages = Math.max(1, Math.ceil(total / pagState.perPage));
+  if (pagState.riwayat > pages) pagState.riwayat = pages;
+  const start = (pagState.riwayat - 1) * pagState.perPage;
+  const slice = filtered.slice(start, start + pagState.perPage);
+
+  const tbody = $('#tableRiwayatBody');
+  tbody.empty();
+  if (slice.length === 0) {
+    tbody.append('<tr><td colspan="7"><div class="empty-state"><i class="bi bi-clock-history"></i><p>Belum ada riwayat pemakaian</p></div></td></tr>');
+  } else {
+    slice.forEach((r, i) => {
+      tbody.append(`<tr>
+        <td>${start + i + 1}</td>
+        <td>${formatDate(r.tanggal)}</td>
+        <td>${r.bahan}</td>
+        <td><strong>${r.jumlah}</strong></td>
+        <td>${r.satuan}</td>
+        <td style="color:var(--text-soft); font-size:13px;">${r.keterangan}</td>
+        <td>
+          <button class="btn-red" style="padding:4px 10px; font-size:12px;" onclick="hapusItem(${r.id},'riwayat')"><i class="bi bi-trash"></i></button>
+        </td>
+      </tr>`);
+    });
+  }
+
+  $('#infoRiwayatCount').text(`Menampilkan ${total > 0 ? start+1 : 0}–${Math.min(start+pagState.perPage, total)} dari ${total} data`);
+  renderPagination('#paginasiRiwayat', pagState.riwayat, pages, (p) => renderTableRiwayat(p));
+}
+
+// ===== PAGINATION RENDERER =====
+function renderPagination(selector, current, total, callback) {
+  const $el = $(selector).empty();
+  if (total <= 1) return;
+
+  $el.append(`<button class="page-btn" ${current===1?'disabled':''} onclick="(${callback})(${current-1})">‹ Prev</button>`);
+  for (let i=1; i<=total; i++) {
+    $el.append(`<button class="page-btn ${i===current?'active':''}" onclick="(${callback})(${i})">${i}</button>`);
+  }
+  $el.append(`<button class="page-btn" ${current===total?'disabled':''} onclick="(${callback})(${current+1})">Next ›</button>`);
+}
+
+// ===== LAPORAN =====
+let chartLBar, chartLPie;
+function initLaporan() {
+  $('#lapTotalPemakaian').text(dataRiwayat.length);
+  // Top bahan
+  const count = {};
+  dataRiwayat.forEach(r => count[r.bahan] = (count[r.bahan]||0) + r.jumlah);
+  const top = Object.entries(count).sort((a,b)=>b[1]-a[1])[0];
+  $('#lapTopBahan').text(top ? top[0].split(' ').slice(0,2).join(' ') : '-');
+  $('#lapStokKritis').text(dataBahan.filter(b=>b.kondisi==='Kritis'||b.stok<=2).length);
+  $('#lapTotalBahan').text(dataBahan.length);
+
+  // Table
+  const tbody = $('#tableLaporanBody');
+  tbody.empty();
+  dataBahan.forEach((b,i) => {
+    const status = b.stok === 0 ? '<span class="badge-kritis">Habis</span>'
+                 : b.stok <= 2 ? '<span class="badge-lama">Perlu Restock</span>'
+                 : '<span class="badge-fresh">Aman</span>';
+    tbody.append(`<tr>
+      <td>${i+1}</td><td>${b.nama}</td><td>${b.kategori}</td>
+      <td><strong>${b.stok}</strong></td><td>${b.satuan}</td>
+      <td>${getBadgeKondisi(b.kondisi)}</td><td>${status}</td>
+    </tr>`);
+  });
+
+  // Chart Bar
+  const bahanLabels = dataBahan.map(b => b.nama.split(' ').slice(0,2).join(' '));
+  const bahanStok = dataBahan.map(b => b.stok);
+  if (chartLBar) chartLBar.destroy();
+  chartLBar = new Chart(document.getElementById('chartLaporanBar').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: bahanLabels,
+      datasets: [{ label: 'Stok', data: bahanStok,
+        backgroundColor: dataBahan.map(b =>
+          b.kondisi==='Fresh' ? 'rgba(30,132,73,.7)' :
+          b.kondisi==='Lama' ? 'rgba(202,111,30,.7)' : 'rgba(192,57,43,.7)'
+        ),
+        borderRadius: 5 }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true }, x: { ticks: { font: { size: 10 } } } }
+    }
+  });
+
+  // Chart Pie
+  const katCount = {};
+  dataBahan.forEach(b => katCount[b.kategori] = (katCount[b.kategori]||0) + b.stok);
+  if (chartLPie) chartLPie.destroy();
+  chartLPie = new Chart(document.getElementById('chartLaporanPie').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(katCount),
+      datasets: [{ data: Object.values(katCount),
+        backgroundColor: ['#C0392B','#D4A843','#1E8449','#2980B9','#8E44AD','#CA6F1E'],
+        borderWidth: 2, borderColor: '#fff'
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } } }
+  });
+}
+
+function printLaporan() {
+  window.print();
+}
+
+// ===== PREDIKSI =====
+let chartPred;
+function initPrediksi() {
+  const sel = $('#prediksiFilterBahan');
+  sel.empty().append('<option value="">Semua Bahan</option>');
+  dataBahan.forEach(b => sel.append(`<option value="${b.nama}">${b.nama}</option>`));
+  hitungPrediksi();
+}
+
+$('#btnPrediksi').on('click', hitungPrediksi);
+
+function hitungPrediksi() {
+  const filterBahan = $('#prediksiFilterBahan').val();
+  const bulan = parseInt($('#prediksiPeriode').val()) || 1;
+
+  // Hitung rata-rata pemakaian per bahan dari riwayat
+  const usage = {};
+  dataRiwayat.forEach(r => {
+    usage[r.bahan] = (usage[r.bahan]||0) + r.jumlah;
+  });
+
+  let filtered = dataBahan;
+  if (filterBahan) filtered = dataBahan.filter(b => b.nama === filterBahan);
+
+  const tbody = $('#tablePrediksiBody');
+  tbody.empty();
+  const chartLabels = [], chartPredData = [], chartStokData = [];
+
+  filtered.forEach((b, i) => {
+    const totalUsage = usage[b.nama] || 0;
+    const avgPer3Bulan = totalUsage / 3;
+    const prediksi = (avgPer3Bulan * bulan).toFixed(1);
+    const rekomendasi = parseFloat(prediksi) > b.stok
+      ? `<span class="badge-kritis">Beli ${(parseFloat(prediksi) - b.stok).toFixed(1)} ${b.satuan}</span>`
+      : `<span class="badge-fresh">Stok Cukup</span>`;
+
+    tbody.append(`<tr>
+      <td>${i+1}</td>
+      <td>${b.nama}</td>
+      <td>${avgPer3Bulan.toFixed(1)} ${b.satuan}</td>
+      <td><strong style="color:var(--red-core);">${prediksi}</strong></td>
+      <td>${b.satuan}</td>
+      <td>${b.stok}</td>
+      <td>${rekomendasi}</td>
+    </tr>`);
+
+    chartLabels.push(b.nama.split(' ').slice(0,2).join(' '));
+    chartPredData.push(parseFloat(prediksi));
+    chartStokData.push(b.stok);
+  });
+
+  // Chart
+  if (chartPred) chartPred.destroy();
+  chartPred = new Chart(document.getElementById('chartPrediksi').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: chartLabels,
+      datasets: [
+        { label: 'Stok Saat Ini', data: chartStokData, backgroundColor: 'rgba(30,132,73,.65)', borderRadius: 4 },
+        { label: `Prediksi ${bulan} Bln`, data: chartPredData, backgroundColor: 'rgba(192,57,43,.65)', borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } },
+      scales: { y: { beginAtZero: true }, x: { ticks: { font: { size: 10 } } } }
+    }
+  });
+}
+
+// ===== DARK MODE =====
+$('#darkToggle').on('click', function() {
+  const isDark = $('html').attr('data-theme') === 'dark';
+  $('html').attr('data-theme', isDark ? 'light' : 'dark');
+  $('#darkIcon').attr('class', isDark ? 'bi bi-moon-stars-fill' : 'bi bi-sun-fill');
+  $('#darkLabel').text(isDark ? 'Dark Mode' : 'Light Mode');
+});
+
+// ===== SIDEBAR TOGGLE (MOBILE) =====
+$('#sidebarToggle').on('click', function() {
+  $('#sidebar').toggleClass('open');
+  $('#sidebarOverlay').toggleClass('show');
+});
+$('#sidebarOverlay').on('click', function() {
+  $('#sidebar').removeClass('open');
+  $(this).removeClass('show');
+});
+
+// ===== NAV CLICK =====
+$(document).on('click', '.nav-link-custom', function() {
+  const page = $(this).data('page');
+  navigateTo(page);
+});
+
+// ===== FILTER BAHAN =====
+$('#searchBahan, #filterKategori, #filterKondisi').on('input change', function() {
+  renderTableBahan(1);
+});
+$('#resetFilter').on('click', function() {
+  $('#searchBahan').val(''); $('#filterKategori').val(''); $('#filterKondisi').val('');
+  renderTableBahan(1);
+});
+
+// ===== FILTER RIWAYAT =====
+$('#searchRiwayat, #riwayatDari, #riwayatSampai').on('input change', function() {
+  renderTableRiwayat(1);
+});
+$('#resetRiwayat').on('click', function() {
+  $('#searchRiwayat').val(''); $('#riwayatDari').val(''); $('#riwayatSampai').val('');
+  renderTableRiwayat(1);
+});
+
+// ===== LAPORAN GENERATE =====
+$('#btnGenerateLaporan').on('click', initLaporan);
+
+// ===== INIT =====
+$(function() {
+  initDashboard();
+  renderTableBahan();
+  renderTableRiwayat();
+  // Set today date
+  $('#pemakaianTanggal').val(todayStr());
+});
+</script>
+</body>
+</html>
